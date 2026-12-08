@@ -1,0 +1,83 @@
+# Unified Configuration for TOLF-DO Segmentation-Guided Spatial Decoupling
+# All hyperparameters match the locked training checkpoints reported in the manuscript.
+
+project:
+  name: "TOLF_DO_SpatialDecoupling"
+  device: 0
+  workers: 4
+
+stage1_detect:
+  base_model: "yolov8s.pt"
+  ultralytics_ref_version: "8.4.37"
+  imgsz: 640
+  epochs: 100
+  batch: 8
+  optimizer: "auto"
+  lr0: 0.01
+  patience: 20
+  seed: 0
+  names:
+    0: "lesion"
+
+stage2_segment:
+  base_model: "yolo11x-seg.pt"
+  ultralytics_ref_version: "8.4.164"
+  imgsz: 256
+  epochs: 200
+  batch: 32
+  optimizer: "auto"
+  lr0: 0.01
+  patience: 100
+  seed: 0
+  conf_threshold: 0.25
+  pad_ratio: 0.10
+  names:
+    0: "Lesion"
+
+stage3_classify_main_70_30:
+  base_model: "yolo11x-cls.pt"
+  ultralytics_ref_version: "8.4.164"
+  imgsz: 224
+  epochs: 100
+  batch: 64
+  optimizer: "auto"
+  lr0: 0.01
+  patience: 100
+  seed: 0
+  names:
+    0: "DO"
+    1: "TOLF"
+
+stage3_classify_5fold_cv:
+  base_model: "yolo11x-cls.pt"
+  imgsz: 224
+  epochs: 60
+  batch: 64
+  optimizer: "auto"
+  lr0: 0.01
+  patience: 20
+  fold_seeds: [43, 44, 45, 46, 47]
+
+ablation_uncropped_single_branch:
+  base_model: "yolo11x-cls.pt"
+  imgsz: 224
+  epochs: 100
+  batch: 32
+  optimizer: "auto"
+  lr0: 0.01
+  patience: 100
+  seed: 42
+
+inference:
+  det_weights: "weights/stage1_yolov8s_detect.pt"
+  seg_weights: "weights/stage2_yolo11x_seg.pt"
+  cls_weights: "weights/stage3_yolo11x_cls.pt"
+  micro_roi_size: 256
+  seg_conf: 0.25
+  crop_pad_ratio: 0.10
+  cls_imgsz: 224
+  do_class_index: 0
+  tolf_class_index: 1
+  do_prob_threshold: 0.50
+  patient_topk: 3
+  rim_dilation_px: 5
